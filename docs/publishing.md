@@ -43,6 +43,39 @@
 
 保存并重启 Studio。配置会决定发布目标和网站的规范地址。留空时推送按钮禁用，规范地址使用 `example.org` 占位，仍可在本机编辑与构建。当前模板使用域名根目录下的绝对路径。
 
+### 提交署名
+
+网站页首的姓名、Git 登录账号和提交署名可以分别设置。页首读取 `PORTFOLIO_NAME`，登录凭据决定能否推送。Git 记录的作者和提交者由[发布脚本](../scripts/deploy.mjs)在创建提交时指定。
+
+公开模板默认使用 `Portfolio Studio`。在支持自定义署名的本地版本中，打开 `.env.local`，同时设置下面两项并重启 Studio。请把示例替换为自己的用户名和可公开的提交邮箱。
+
+```dotenv
+PORTFOLIO_GIT_NAME=ExampleOwner
+PORTFOLIO_GIT_EMAIL=owner@example.org
+```
+
+邮箱将写进公开的 Git 提交记录。新设置只影响之后生成的提交。若网页内容没有变化，推送会跳过，原提交的署名也会保留。
+
+如果 GitHub 提示 `GH007`，请在 [GitHub 邮箱设置](https://github.com/settings/emails) 查看账号的 `noreply` 地址，将它填入 `PORTFOLIO_GIT_EMAIL` 并重启 Studio。这样可以保留邮箱隐私保护。具体格式见 [GitHub 提交邮箱说明](https://docs.github.com/en/account-and-profile/reference/email-addresses-reference)。
+
+<details>
+<summary>从空白模板启用自定义提交署名</summary>
+
+在 `pushSnapshot` 中搜索 `GIT_`，检查作者和提交者的赋值。仍使用固定署名的版本需要把该处的循环替换为以下代码，才能读取上述两项配置。
+
+```js
+const name = env.PORTFOLIO_GIT_NAME?.trim()
+const email = env.PORTFOLIO_GIT_EMAIL?.trim()
+if ((name || email) && (!name || /[<>\r\n]/.test(name) || !/^[^\s<>@]+@[^\s<>@]+$/.test(email || '')))
+  throw new Error('请同时填写有效的 Git 姓名和邮箱，或同时留空')
+for (const role of ['AUTHOR', 'COMMITTER']) {
+  env['GIT_' + role + '_NAME'] = name || 'Portfolio Studio'
+  env['GIT_' + role + '_EMAIL'] = email || 'studio@portfolio.invalid'
+}
+```
+
+</details>
+
 ## 4. 推送并确认
 
 1. 在「构建与发布」底部核对仓库名和 `portfolio` 分支。点击「构建并推送到 portfolio」，再次确认项目数量和目标。
