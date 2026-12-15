@@ -1,29 +1,23 @@
+<script setup>
+import { useRoute } from 'vue-router'
+import { inject } from 'vue'
+const { brand } = inject('portfolio')
+const route = useRoute()
+const tabs = { Work: '/', Index: '/index/', Info: '/info/' }
+function current(path) {
+  if (route.path === path) return 'page'
+  if (path === '/' && route.params.slug) return 'location'
+}
+</script>
+
 <template>
-  <div class="app-container">
-    <router-view />
+  <div id="paper">
+    <header id="mast">
+      <a class="name" href="/">{{ brand.first }} <i v-if="brand.last">{{ brand.last }}</i></a>
+      <nav aria-label="Browse">
+        <a v-for="(path, name) in tabs" :key="name" :href="path" :aria-current="current(path)">{{ name }}</a>
+      </nav>
+    </header>
+    <main id="page"><router-view /></main>
   </div>
 </template>
-
-<style>
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
-    Ubuntu, Cantarell, sans-serif;
-  background: #f8f9fa;
-}
-</style>
-
-<style scoped>
-.app-container {
-  min-height: 100vh;
-}
-</style>

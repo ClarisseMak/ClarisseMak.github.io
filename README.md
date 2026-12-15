@@ -1,63 +1,24 @@
-# 🎨 个人作品集
+# Portfolio Studio
 
-一个简洁优雅的个人作品集网站，适合艺术/设计类专业学生展示作品。
+这是一个空白作品集模板，包含 Vue 网站、本地编辑器和静态页面构建工具。默认没有项目，不连接任何 GitHub 仓库。
 
-## ✨ 特点
+## 本地启动
 
-- 📸 **个人简介**：照片 + 关于我
-- 🏷️ **分类展示**：项目按 category 自动分类
-- 🎴 **卡片布局**：首页展示标题图、标题、描述
-- 📄 **详情页面**：点击卡片查看完整图文内容
-- 💝 **特别感谢**：展示感谢的人员或组织
-- 📱 **响应式设计**：完美适配桌面和移动设备
-- 🎯 **简洁美观**：专注于作品本身
+1. 安装 Node.js 22.20 或更新版本和 pnpm 10.18.2。在项目目录运行 `pnpm install --frozen-lockfile`。
+2. 将 `.env.example` 复制为 `.env.local`，填写 `PORTFOLIO_NAME` 和 `PORTFOLIO_DESCRIPTION`。修改配置后重启服务。
+3. 运行 `pnpm studio`，打开[本地 Studio](http://127.0.0.1:5173/studio/) 和[作品预览](http://127.0.0.1:5173/)。
+4. 新建项目，拖入图片、视频或 PDF，设置封面，编排主要作品与过程，填写署名和图注。可以为静帧添加 YouTube 分享链接。转码本地视频需要安装 FFmpeg 和 ffprobe。
+5. 在「Info 个人资料」编辑简介、教育经历和链接。保存后刷新预览。
 
-## 🚀 快速开始
+默认素材库为 `library.local/`，包含原件、项目记录和 Info。请独立备份。可用 `PORTFOLIO_LIBRARY` 指定其他目录。请让素材库、构建目录与本机配置保持在 Git 跟踪范围之外。
 
-```bash
-# 安装依赖
-pnpm install
+## 构建与发布
 
-# 启动开发服务器
-pnpm dev
+- `pnpm build` 生成含草稿的本地预览，运行 `pnpm preview` 浏览。
+- 将项目设为「纳入公开构建」，为所有引用文件勾选「允许公开」并保存。公开内容包含 Info、折叠区及 PDF 原文件，请先核对授权与隐私。
+- `pnpm preflight` 检查公开范围。至少选中一个项目后，运行 `pnpm build:site` 生成公开版，运行 `pnpm preview --site` 检查成品。快照位于 `builds.local/`。
+- 可选的 GitHub 发布需要 Git 及本机已登录的写入账号。在 `.env.local` 将 `PORTFOLIO_REPOSITORY` 填为自己的 `owner/owner.github.io`，重启后在 Studio 选择「构建与发布」再确认「构建并推送到 portfolio」。如有需要，用 `PORTFOLIO_GIT_PROXY` 设置本机代理。
+- `portfolio` 是成品专用分支。每次完整重建，分支中的手工添加文件可能随下次发布移除。内容相同会跳过提交。GitHub Pages 使用该分支根目录。没有配置仓库时仍可本地编辑和导出，站点地址使用 `example.org` 占位。
+- `pnpm test` 在临时仓库中测试发布流程。
 
-# 构建生产版本
-pnpm build
-```
-
-## 📝 使用指南
-
-### 1. 修改个人信息
-编辑 `src/assets/profile.json` 文件
-
-### 2. 添加项目
-编辑 `src/assets/projects/example.json`，每个项目包含：
-- `category`: 分类（自动分组）
-- `title`: 项目标题
-- `titleImage`: 标题图（首页显示）
-- `description`: 项目描述（首页显示）
-- `main`: 详细内容数组（详情页显示）
-
-### 3. 添加感谢对象
-编辑 `src/assets/thanks.json`，添加感谢的人员或组织：
-- `avatar`: 头像图片（可选）
-- `name`: 姓名或昵称
-- `url`: 个人主页链接（可选）
-
-### 4. 上传照片
-将照片放到 `public/images/` 目录
-
-**详细说明请查看：**
-- [使用说明.md](./使用说明.md) - 基础使用教程
-- [项目结构说明.md](./项目结构说明.md) - 完整技术文档
-
-## 🛠️ 技术栈
-
-- Vue 3 + Vite
-- Vue Router 4
-- JavaScript (ES6+)
-- CSS3
-
-## 📖 IDE 推荐
-
-- [VS Code](https://code.visualstudio.com/) + [Vue - Official](https://marketplace.visualstudio.com/items?itemName=Vue.volar)
+请勿提交令牌、素材库、个人配置或构建快照。

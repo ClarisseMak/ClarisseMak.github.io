@@ -1,6 +1,5 @@
-import { createApp } from "vue";
-import "./style.css";
-import App from "./App.vue";
-import router from "./router";
+import './style.css'
+import { createSite } from './router'
 
-createApp(App).use(router).mount("#app");
+const data = JSON.parse(document.getElementById('portfolio').textContent)
+createSite(data).then((app) => app.mount('#app'))
