@@ -1,24 +1,37 @@
 # Portfolio Studio
 
-这是一个空白作品集模板，包含 Vue 网站、本地编辑器和静态页面构建工具。默认没有项目，不连接任何 GitHub 仓库。
+按项目组织作品的静态网站，配备本地编辑器。Work 用图像浏览，Index 按相同顺序列出项目，Info 汇总个人简介、联系方式与出版物。模板从空白素材库开始。
 
-## 本地启动
+| 你想做什么 | 从这里开始 |
+| --- | --- |
+| 建立项目、安排封面与首屏、添加影片、署名或论文 | [作品编排与 Info](docs/authoring.md) |
+| 检查公开范围、生成静态网页、推送 GitHub Pages | [构建与发布](docs/publishing.md) |
+| 更换电脑、迁移旧站、调整排版、定位故障 | [配置与维护](docs/maintenance.md) |
 
-1. 安装 Node.js 22.20 或更新版本和 pnpm 10.18.2。在项目目录运行 `pnpm install --frozen-lockfile`。
-2. 将 `.env.example` 复制为 `.env.local`，填写 `PORTFOLIO_NAME` 和 `PORTFOLIO_DESCRIPTION`。修改配置后重启服务。
-3. 运行 `pnpm studio`，打开[本地 Studio](http://127.0.0.1:5173/studio/) 和[作品预览](http://127.0.0.1:5173/)。
-4. 新建项目，拖入图片、视频或 PDF，设置封面，编排主要作品与过程，填写署名和图注。可以为静帧添加 YouTube 分享链接。转码本地视频需要安装 FFmpeg 和 ffprobe。
-5. 在「Info 个人资料」编辑简介、教育经历和链接。保存后刷新预览。
+## 第一次运行
 
-默认素材库为 `library.local/`，包含原件、项目记录和 Info。请独立备份。可用 `PORTFOLIO_LIBRARY` 指定其他目录。请让素材库、构建目录与本机配置保持在 Git 跟踪范围之外。
+使用 Node.js 22.20 或更新版本及 pnpm 10.18.2。在仓库根目录运行以下命令。
 
-## 构建与发布
+```sh
+pnpm install --frozen-lockfile
+pnpm studio
+```
 
-- `pnpm build` 生成含草稿的本地预览，运行 `pnpm preview` 浏览。
-- 将项目设为「纳入公开构建」，为所有引用文件勾选「允许公开」并保存。公开内容包含 Info、折叠区及 PDF 原文件，请先核对授权与隐私。
-- `pnpm preflight` 检查公开范围。至少选中一个项目后，运行 `pnpm build:site` 生成公开版，运行 `pnpm preview --site` 检查成品。快照位于 `builds.local/`。
-- 可选的 GitHub 发布需要 Git 及本机已登录的写入账号。在 `.env.local` 将 `PORTFOLIO_REPOSITORY` 填为自己的 `owner/owner.github.io`，重启后在 Studio 选择「构建与发布」再确认「构建并推送到 portfolio」。如有需要，用 `PORTFOLIO_GIT_PROXY` 设置本机代理。
-- `portfolio` 是成品专用分支。每次完整重建，分支中的手工添加文件可能随下次发布移除。内容相同会跳过提交。GitHub Pages 使用该分支根目录。没有配置仓库时仍可本地编辑和导出，站点地址使用 `example.org` 占位。
-- `pnpm test` 在临时仓库中测试发布流程。
+打开 [Studio](http://127.0.0.1:5173/studio/) 和[本地网站](http://127.0.0.1:5173/)。空库首页会显示 `No work to display.`。服务只监听本机，按 Ctrl+C 停止。
 
-请勿提交令牌、素材库、个人配置或构建快照。
+1. 在 Studio 点「新建项目」，填写标题和固定地址，例如 `first-work`。
+2. 将一张照片拖进「主要作品」。保存更改，刷新本地网站，打开项目查看首屏。
+3. 在「Info 个人资料」填写简介。页首名称和网站描述分别由 `PORTFOLIO_NAME` 和 `PORTFOLIO_DESCRIPTION` 控制。首次配置可将 [.env.example](.env.example) 复制为 `.env.local`，已有配置请直接编辑。重启服务后生效。
+4. 只需本地预览时，保持「仅本地预览」。准备公开时，按[发布指南](docs/publishing.md)核准项目和素材。
+
+**请单独备份素材库和本机配置。** 默认的 `library.local/` 保存原件、编排、授权记录及 Info。重新下载模板只能恢复程序。
+
+## 仓库分工
+
+| 分支 | 用途 |
+| --- | --- |
+| `main` | 空白源码模板，包含网站、Studio、构建脚本和测试 |
+| `docs/update-documentation` | 基于模板整理的使用与维护文档 |
+| `portfolio` | Studio 生成的静态站点，作为 Pages 的发布源 |
+
+日常编辑在本机完成。只有在 Studio 确认「构建并推送到 portfolio」后，程序才会通过 Git 更新成品分支。
