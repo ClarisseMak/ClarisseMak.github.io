@@ -8,8 +8,10 @@ const action = process.argv[2]
 const lib = new Library()
 if (action === 'preview') {
   const mode = process.argv.includes('--site') ? 'site' : 'review'
-  const { name } = JSON.parse(await readFile(join(snapshots, 'latest-' + mode + '.json'), 'utf8'))
-  if (!/^(site|review)-[0-9TZ-]+-[0-9a-f]{6}$/.test(name)) throw new Error('构建记录无效')
+  const record = JSON.parse(await readFile(join(snapshots, 'latest-' + mode + '.json'), 'utf8'))
+  const name = process.argv.includes('--previous') ? record.previous : record.name
+  if (!name) throw new Error('尚无可预览的上一版')
+  if (!name.startsWith(mode + '-') || !/^(site|review)-[0-9TZ-]+-[0-9a-f]{6}$/.test(name)) throw new Error('构建记录无效')
   const root = join(snapshots, name)
   const files = new Set((await readdir(root, { recursive: true })).map((f) => '/' + f.replaceAll('\\', '/')))
   localServer(4173, (req, res, { pathname }) => {

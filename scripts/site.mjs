@@ -1,7 +1,7 @@
 import { build } from 'vite'
 import { join, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { readFile, writeFile, mkdir, copyFile, stat, rename } from 'node:fs/promises'
+import { readFile, writeFile, mkdir, copyFile, stat, rename, readdir, lstat, rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { readiness } from './library.mjs'
 import { outputPattern } from './media.mjs'
@@ -143,12 +143,71 @@ export async function sitePages(library, compiled, { review = false, live = fals
   return { pages, files, count: projects.length, ensurePage }
 }
 
+async function completedBuilds(base, mode) {
+  const pattern = new RegExp('^' + mode + '-[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}-[0-9]{2}-[0-9]{2}-[0-9]{3}Z-[a-f0-9]{6}$')
+  const builds = []
+  for (const entry of await readdir(base, { withFileTypes: true })) {
+    if (!entry.isDirectory() || !pattern.test(entry.name)) continue
+    const dir = join(base, entry.name)
+    try {
+      if ((await lstat(join(dir, '.nojekyll'))).isFile() &&
+          (await lstat(join(dir, 'index.html'))).isFile() &&
+          (await lstat(join(dir, 'media'))).isDirectory()) builds.push(entry.name)
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error
+    }
+  }
+  return builds.sort().reverse()
+}
+
 export async function exportSite(library, review = false, base = snapshots) {
   const { pages, files, count } = await sitePages(library, await compile(), { review })
   const mode = review ? 'review' : 'site'
   const name = mode + '-' + new Date().toISOString().replace(/[:.]/g, '-') + '-' + randomUUID().slice(0, 6)
   const out = join(base, name)
-  await mkdir(join(out, 'media'), { recursive: true })
+  const staging = out + '.partial'
+  const tmp = out + '.tmp'
+  const latest = join(base, 'latest-' + mode + '.json')
+  await mkdir(base, { recursive: true })
+  await mkdir(staging)
+  try {
+    const result = await writeSnapshot(staging, pages, files, review)
+    const older = await completedBuilds(base, mode)
+    let previous = older[0]
+    try {
+      const last = JSON.parse(await readFile(latest, 'utf8'))
+      if (older.includes(last.name)) previous = last.name
+    } catch (error) {
+      if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error
+    }
+    const record = { mode, name, previous, count, ...result }
+    await writeFile(tmp, JSON.stringify(record), { flag: 'wx' })
+    await rename(staging, out)
+    try {
+      await rename(tmp, latest)
+    } catch (error) {
+      await rm(out, { recursive: true, force: true })
+      throw error
+    }
+    // Only retire completed snapshots after publishing the new local pointer.
+    for (const old of older) {
+      if (old === previous) continue
+      try {
+        await rm(join(base, old), { recursive: true, force: true, maxRetries: 2 })
+      } catch {
+        record.warnings.push('无法清理旧构建 · ' + old)
+      }
+    }
+    return { ...record, out }
+  } catch (error) {
+    await rm(staging, { recursive: true, force: true })
+    await rm(tmp, { force: true })
+    throw error
+  }
+}
+
+async function writeSnapshot(out, pages, files, review) {
+  await mkdir(join(out, 'media'))
   let bytes = 0
   const warnings = []
   for (const [url, body] of pages) {
@@ -167,9 +226,5 @@ export async function exportSite(library, review = false, base = snapshots) {
   }
   if (!review && bytes > 1e9) throw new Error('成品已超过 Pages 容量')
   if (bytes > 5e8) warnings.push('成品已超过 500 MB，请评估外置视频')
-  const result = { mode, name, count, bytes, warnings }
-  const tmp = join(base, name + '.tmp')
-  await writeFile(tmp, JSON.stringify(result))
-  await rename(tmp, join(base, 'latest-' + mode + '.json'))
-  return { ...result, out }
+  return { bytes, warnings }
 }

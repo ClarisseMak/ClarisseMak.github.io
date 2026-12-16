@@ -21,4 +21,6 @@
 - `portfolio` 是成品专用分支。每次完整重建，分支中的手工添加文件可能随下次发布移除。内容相同会跳过提交。GitHub Pages 使用该分支根目录。没有配置仓库时仍可本地编辑和导出，站点地址使用 `example.org` 占位。
 - `pnpm test` 在临时仓库中测试发布流程。
 
+公开版和审阅版各保留最近两次成功构建。每次成功后只清理同类型的更早快照。`latest-site.json` 和 `latest-review.json` 中的 `previous` 指向上一版。用 `pnpm preview --site --previous` 查看上一份公开版，或用 `pnpm preview --previous` 查看上一份审阅版。预览不会更改线上版本。
+
 请勿提交令牌、素材库、个人配置或构建快照。
