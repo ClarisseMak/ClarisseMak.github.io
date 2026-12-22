@@ -2,7 +2,17 @@ import { randomUUID } from 'node:crypto'
 import { libraryRoot } from './settings.mjs'
 import { join, resolve } from 'node:path'
 import { readdir, readFile, rename, writeFile } from 'node:fs/promises'
-import { filePattern, checkPath, folder, prepare, ingest, digest, outputs } from './media.mjs'
+import {
+  filePattern,
+  checkPath,
+  folder,
+  prepare,
+  ingest,
+  digest,
+  outputs,
+  infoFolder,
+  imageExtension,
+} from './media.mjs'
 
 export { libraryRoot }
 export const roles = ['primary', 'process', 'documents']
@@ -21,6 +31,7 @@ const safeList = (value) => (Array.isArray(value) ? value : [])
 
 const defaultInfo = {
   revision: '',
+  avatar: '',
   statement: 'Your introduction',
   email: '',
   links: [],
@@ -29,6 +40,8 @@ const defaultInfo = {
 }
 
 function normalizeInfo(input) {
+  const avatar = str(input.avatar)
+  if (avatar && (!filePattern.test(avatar) || !imageExtension.test(avatar))) throw new Error('头像文件无效')
   const statement = str(input.statement)
   if (!statement) throw new Error('请填写个人简介')
   const email = str(input.email)
@@ -42,6 +55,7 @@ function normalizeInfo(input) {
   })
   return {
     revision: str(input.revision),
+    avatar,
     statement,
     email,
     links,
@@ -161,10 +175,19 @@ export class Library {
       throw err
     }
   }
+  async importAvatar(name, stream) {
+    const { file } = await ingest(this.root, infoFolder, name, stream)
+    return file
+  }
+  async avatar(file) {
+    const { src } = await prepare(this.root, infoFolder, file, { verify: true })
+    return { src, path: join(this.root, '.cache', src) }
+  }
   async saveInfo(input) {
     const info = normalizeInfo(input)
     if ((await this.readInfo()).revision !== info.revision)
       throw new Error('Info 已在其他窗口更新，请刷新后重试')
+    if (info.avatar) await this.avatar(info.avatar)
     info.revision = randomUUID()
     const temp = join(this.root, '.' + info.revision + '.tmp')
     await writeFile(temp, JSON.stringify(info, null, 2) + '\n', { flag: 'wx' })

@@ -7,6 +7,9 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import sharp from 'sharp'
 
+// Cached file handles can prevent replacing images and cleaning test directories on Windows.
+if (process.platform === 'win32') sharp.cache({ files: 0 })
+
 const exec = promisify(execFile)
 const recipe = 'v1'
 const formats = {
@@ -23,7 +26,10 @@ const formats = {
   pdf: 'pdf',
 }
 export const filePattern = /^[a-f0-9]{64}\.(jpg|jpeg|png|webp|avif|tif|tiff|mp4|mov|webm|pdf)$/
-export const outputPattern = /^[a-f0-9]{64}-v\d+(-\d+|-poster)?\.(webp|mp4|pdf)$/
+export const outputPattern = /^[a-f0-9]{64}-v\d+(?:-avatar\.webp|(?:-\d+|-poster)?\.(?:webp|mp4|pdf))$/
+// A reserved directory outside the project slug namespace.
+export const infoFolder = '.info'
+export const imageExtension = /\.(?:jpe?g|png|webp|avif|tiff?)$/i
 
 export async function checkPath(path, directory = false) {
   const s = await lstat(path)
@@ -54,7 +60,7 @@ async function movie(command, args) {
   }
 }
 
-async function derive(file, ext, key, cache) {
+async function derive(file, ext, key, cache, avatar) {
   const format = formats[ext]
   if (format === 'pdf') {
     const handle = await open(file, 'r')
@@ -123,6 +129,17 @@ async function derive(file, ext, key, cache) {
   const picture = sharp(file, { limitInputPixels: 100_000_000, failOn: 'error' })
   const meta = await picture.metadata()
   if (meta.format !== format || (meta.pages || 1) > 1) throw new Error('图像格式与扩展名不相符，或包含多页')
+  if (avatar) {
+    const side = Math.min(640, meta.width, meta.height)
+    const src = key + '.webp'
+    await picture
+      .rotate()
+      .resize(side, side, { fit: 'cover', position: 'centre' })
+      .toColourspace('srgb')
+      .webp({ quality: 88 })
+      .toFile(join(cache, src))
+    return { kind: 'image', src, width: side, height: side }
+  }
   const rotate = meta.orientation >= 5
   const w = rotate ? meta.height : meta.width,
     h = rotate ? meta.width : meta.height
@@ -149,18 +166,25 @@ export function outputs(media) {
 
 export async function prepare(root, slug, file, { verify = false } = {}) {
   if (!filePattern.test(file)) throw new Error('素材文件名无效')
+  const avatar = slug === infoFolder
+  if (avatar) {
+    if (!imageExtension.test(file)) throw new Error('头像只能使用图片')
+    await checkPath(join(root, infoFolder), true)
+  }
   const dir = join(root, slug, 'assets')
   await checkPath(dir, true)
   const source = join(dir, file)
   const size = (await checkPath(source)).size
   const [id, ext] = file.split('.')
   if (verify && (await digest(source)) !== id) throw new Error('原件已更改，请重新导入并检查授权')
-  const key = id + '-' + recipe
+  // Keep the square crop separate even when the same original is a project image.
+  const key = id + '-' + recipe + (avatar ? '-avatar' : '')
   const cache = await folder(join(root, '.cache'))
   const index = join(cache, key + '.json')
   try {
     await checkPath(index)
     const media = JSON.parse(await readFile(index, 'utf8'))
+    if (avatar && media.src !== key + '.webp') throw new Error('头像缓存无效')
     if (!['pdf', 'image', 'video'].includes(media.kind) || !media.src) throw new Error('缓存无效')
     for (const name of outputs(media)) {
       if (!outputPattern.test(name) || !name.startsWith(key)) throw new Error('缓存失效')
@@ -170,7 +194,7 @@ export async function prepare(root, slug, file, { verify = false } = {}) {
   } catch (err) {
     if (err.code !== 'ENOENT') throw err
   }
-  const media = await derive(source, ext, key, cache)
+  const media = await derive(source, ext, key, cache, avatar)
   const tmp = index + '.' + randomUUID()
   await writeFile(tmp, JSON.stringify(media))
   await rename(tmp, index)
@@ -180,6 +204,10 @@ export async function prepare(root, slug, file, { verify = false } = {}) {
 // Original names are labels only. Paths are always derived from the bytes.
 export async function ingest(root, slug, name, stream) {
   const ext = name.split('.').at(-1).toLowerCase()
+  if (slug === infoFolder) {
+    if (!imageExtension.test(name)) throw new Error('头像只能使用图片')
+    await folder(join(root, infoFolder))
+  }
   if (!Object.hasOwn(formats, ext) || !name.includes('.')) throw new Error('不支持的文件格式')
   const assets = await folder(join(root, slug, 'assets'))
   const temp = join(assets, '.' + randomUUID() + '.part')

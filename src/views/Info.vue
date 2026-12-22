@@ -4,7 +4,8 @@ const { info } = inject('portfolio')
 </script>
 <template>
   <article class="profile">
-    <div class="small">
+    <div class="small" :class="{ 'with-avatar': info.avatar }">
+      <img v-if="info.avatar" class="avatar" :src="info.avatar.src" :alt="info.avatar.alt" />
       <a v-if="info.email" :href="'mailto:' + info.email">{{ info.email }}</a>
       <a v-for="(link, i) in info.links" :key="i" :href="link.url" target="_blank" rel="noopener">{{
         link.label

@@ -40,6 +40,8 @@ async function inspect(project) {
 
 async function update(req, { pathname, searchParams: q }) {
   switch (pathname) {
+    case '/api/avatar':
+      return { avatar: await db.importAvatar(q.get('name') || '', req) }
     case '/api/info': {
       const info = await db.saveInfo(await json(req))
       snapshot = null
@@ -85,6 +87,10 @@ localServer(port, async (req, res, url) => {
     return sendJSON(res, await job)
   }
   await writes
+  if (path === '/api/avatar') {
+    const avatar = await db.avatar(url.searchParams.get('file') || '')
+    return sendFile(req, res, avatar.path)
+  }
   if (path === '/api/projects') {
     const projects = []
     for (const record of await db.list()) projects.push(await inspect(record))

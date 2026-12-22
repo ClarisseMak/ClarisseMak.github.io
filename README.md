@@ -8,7 +8,7 @@
 2. 将 `.env.example` 复制为 `.env.local`，填写 `PORTFOLIO_NAME` 和 `PORTFOLIO_DESCRIPTION`。修改配置后重启服务。
 3. 运行 `pnpm studio`，打开[本地 Studio](http://127.0.0.1:5173/studio/) 和[作品预览](http://127.0.0.1:5173/)。
 4. 新建项目，拖入图片、视频或 PDF，设置封面，编排主要作品与过程，填写署名和图注。可以为静帧添加 YouTube 分享链接。转码本地视频需要安装 FFmpeg 和 ffprobe。
-5. 在「Info 个人资料」编辑简介、教育经历和链接。保存后刷新预览。
+5. 在「Info 个人资料」上传或移除正方形头像，编辑简介、教育经历和链接。保存后刷新预览。上传的头像会居中裁切，原件在素材库的 `.info/assets/` 中，请一并备份。
 
 默认素材库为 `library.local/`，包含原件、项目记录和 Info。请独立备份。可用 `PORTFOLIO_LIBRARY` 指定其他目录。请让素材库、构建目录与本机配置保持在 Git 跟踪范围之外。
 

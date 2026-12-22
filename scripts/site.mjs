@@ -71,7 +71,18 @@ export async function sitePages(library, compiled, { review = false, live = fals
     const { src, width, height, alt, variants } = cover
     return { slug, title, cover: { src, width, height, alt, variants }, meta }
   })
-  const { statement, email, education, links, hiddenPublications } = await library.readInfo()
+  const { statement, email, education, links, hiddenPublications, avatar } = await library.readInfo()
+  let portrait
+  if (avatar) {
+    try {
+      const { src, path } = await library.avatar(avatar)
+      files.set(src, path)
+      portrait = { src: '/media/' + src, alt: siteName }
+    } catch (error) {
+      if (!live) throw new Error('Info 头像无法读取，请重新上传或移除头像后保存。', { cause: error })
+      console.warn('Info 头像无法读取', error.message)
+    }
+  }
   const publications = projects
     .filter((p) => p.citation && !hiddenPublications.includes(p.slug))
     .map(({ slug, citation }) => {
@@ -85,7 +96,7 @@ export async function sitePages(library, compiled, { review = false, live = fals
   async function renderPage(path) {
     const project = projects.find((p) => path === '/work/' + p.slug + '/')
     const data = { path, catalog, project, brand }
-    if (path === '/info/') data.info = { statement, email, education, links, publications }
+    if (path === '/info/') data.info = { statement, email, education, links, publications, avatar: portrait }
     const pageTitle =
       project?.title || { '/index/': 'Index', '/info/': 'Info', '/404.html': 'Page not found' }[path]
     const title = pageTitle ? pageTitle + ' — ' + siteName : siteName

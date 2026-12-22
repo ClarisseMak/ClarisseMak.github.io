@@ -169,6 +169,13 @@ function approveGroup() {
   const allow = pending.value.length > 0
   for (const id of used.value) p.value.assets[id].approved = allow
 }
+function uploadAvatar(file) {
+  if (!file || !info.value) return
+  run('正在处理头像', async () => {
+    const { avatar } = await api('avatar?' + new URLSearchParams({ name: file.name }), file)
+    info.value.avatar = avatar
+  })
+}
 function upload(list, target = 'primary') {
   const batch = Array.from(list)
   if (!batch.length) return
@@ -324,6 +331,7 @@ watch(tab, () => {
         :info="info"
         :projects="sorted"
         :disabled="!!busy"
+        @upload-avatar="uploadAvatar"
         @edit="select($event, false, 'details')"
       />
     </main>

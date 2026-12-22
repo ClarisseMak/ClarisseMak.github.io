@@ -532,6 +532,15 @@ figcaption:has(p) span {
 .profile .small {
   padding-top: 1.45svh;
 }
+.profile .with-avatar {
+  padding-top: 0.35em;
+}
+.profile .avatar {
+  width: min(100%, clamp(156px, 16vw, 288px));
+  aspect-ratio: 1;
+  object-fit: cover;
+  margin-bottom: clamp(18px, 1.65vw, 32px);
+}
 .profile .small a {
   display: table;
   margin-bottom: 0.45em;
